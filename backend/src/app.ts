@@ -11,7 +11,7 @@ import { errors as celebrateErrors } from "celebrate";
 import { requestLogger } from "./middlewares/logger";
 
 dotenv.config();
-const { PORT = 3000, DB_ADDRESS = "mongodb://127.0.0.1:27017/weblarek"} = process.env;
+const { PORT = 80, DB_ADDRESS = "mongodb://127.0.0.1:27017/weblarek"} = process.env;
 
 const app = express();
 mongoose.connect(DB_ADDRESS).catch((error) => {console.log(error)});
