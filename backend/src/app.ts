@@ -30,4 +30,4 @@ app.use(errorHandler);
 app.use(notFound);
 app.use(errorHandler);
 
-app.listen(PORT, () => {console.log("Бэк успешно зпущен")});
+app.listen(PORT, () => {console.log("Бэк успешно запущен")});
