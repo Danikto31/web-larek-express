@@ -1,6 +1,8 @@
 import { type Request, type Response, type NextFunction } from "express";
+import { Error as MongooseError } from "mongoose";
 import Goods from "../models/goodsModel";
-import { BadRequestError } from "../errors/HttpError";
+import { BadRequestError } from "../errors/BadRequestError";
+import { ConflictError } from "../errors/ConflictError";
 
 export const getGoods = async (
   _req: Request,
@@ -31,17 +33,11 @@ export const postGood = async (
     });
     return res.status(201).send(createdGood);
   } catch (error) {
-    if (
-      error instanceof Error &&
-      (error as any).code === 11000
-    ) {
-      return next(error);
+    if (error instanceof MongooseError.ValidationError) {
+      return next(new BadRequestError(error.message));
     }
     if (error instanceof Error && error.message.includes("E11000")) {
-      return next(error);
-    }
-    if (error instanceof Error) {
-      return next(new BadRequestError(error.message));
+      return next(new ConflictError("Товар с таким названием уже существует"));
     }
     return next(error);
   }

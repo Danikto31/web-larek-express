@@ -1,7 +1,8 @@
 import { type Request, type Response, type NextFunction } from "express";
+import { isValidObjectId, Types } from "mongoose";
 import { faker } from "@faker-js/faker";
 import Goods from "../models/goodsModel";
-import { BadRequestError } from "../errors/HttpError";
+import { BadRequestError } from "../errors/BadRequestError";
 
 export const postOrder = async (
   req: Request,
@@ -35,9 +36,16 @@ export const postOrder = async (
       throw new BadRequestError("Список товаров не может быть пустым");
     }
 
-    const goods = await Goods.find({ _id: { $in: items } });
+    if (!items.every((item) => isValidObjectId(item))) {
+      throw new BadRequestError("Некорректный идентификатор товара");
+    }
 
-    if (goods.length !== items.length) {
+    // Один и тот же товар может встречаться в заказе несколько раз
+    const itemIds = items.map((item) => new Types.ObjectId(item).toString());
+    const uniqueIds = [...new Set(itemIds)];
+    const goods = await Goods.find({ _id: { $in: uniqueIds } });
+
+    if (goods.length !== uniqueIds.length) {
       throw new BadRequestError("Один или несколько товаров не найдены");
     }
 
@@ -48,7 +56,11 @@ export const postOrder = async (
       throw new BadRequestError("Некоторые товары недоступны для продажи");
     }
 
-    const calculatedTotal = goods.reduce((sum, g) => sum + (g.price || 0), 0);
+    const prices = new Map(goods.map((g) => [g.id, g.price || 0]));
+    const calculatedTotal = itemIds.reduce(
+      (sum, id) => sum + (prices.get(id) || 0),
+      0
+    );
     if (calculatedTotal !== total) {
       throw new BadRequestError(
         "Сумма заказа не совпадает со стоимостью товаров"
